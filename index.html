@@ -818,8 +818,30 @@ $("zTodoIn").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preven
     if(!firebase.apps.length) firebase.initializeApp(firebaseConfig);
     var auth = firebase.auth();
     var db = firebase.firestore();
-    var cred = await auth.signInAnonymously();
-    myId = cred.user.uid;
+        clearTimeout(timer);
+    await new Promise(function(resolve){
+      var btn = document.createElement("button");
+      btn.className = "b-in";
+      btn.style.cssText = "display:none;width:100%;margin-bottom:12px";
+      btn.textContent = "Googleでログイン";
+      btn.onclick = function(){
+        auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())
+          .catch(function(e){ $("msg").textContent = "ログインできませんでした:" + e.code; });
+      };
+      $("msg").after(btn);
+      auth.onAuthStateChanged(function(u){
+        if(u && !u.isAnonymous){
+          btn.remove();
+          $("msg").textContent = "";
+          $("heroBig").textContent = "読み込み中…";
+          resolve();
+        }else{
+          btn.style.display = "block";
+          $("heroBig").textContent = "ログインしてください";
+        }
+      });
+    });
+    myId = auth.currentUser.uid;
     syncMyIdFromName();
     col = db.collection("members");
     zemiDoc = db.collection("shared").doc("zemi");
